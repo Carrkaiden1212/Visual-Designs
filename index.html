@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f1f0eb">
+  <title>Logan's Bot — Service status</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b12;
+      --panel: #11141e;
+      --panel-soft: #151925;
+      --line: rgba(255,255,255,.075);
+      --muted: #858b9f;
+      --text: #f3f4fa;
+      --violet: #9c7bff;
+      --cyan: #61dfd0;
+      --green: #63dfa3;
+      --red: #ff7188;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 75% -15%, rgba(116, 77, 220, .16), transparent 42%),
+        radial-gradient(ellipse at 0% 60%, rgba(31, 119, 132, .08), transparent 36%),
+        var(--bg);
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 246px;
+      flex: 0 0 246px;
+      padding: 27px 17px 20px;
+      border-right: 1px solid var(--line);
+      background: rgba(11, 13, 20, .8);
+      display: flex;
+      flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px; margin-bottom: 42px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+      color: white; font-size: 19px; font-weight: 800;
+      background: linear-gradient(145deg, #a58aff, #7050d7);
+      box-shadow: 0 5px 22px rgba(139, 103, 255, .28);
+    }
+    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-name span { color: var(--muted); font-weight: 500; }
+    .nav-label { padding: 0 12px; margin: 0 0 10px; color: #62697c; font-size: 10px; font-weight: 750; letter-spacing: 1.5px; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav-item {
+      width: 100%; padding: 11px 12px; display: flex; align-items: center; gap: 12px;
+      border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+      text-align: left; cursor: pointer; font-size: 13px; transition: .18s ease;
+    }
+    .nav-item:hover { color: var(--text); background: rgba(255,255,255,.04); }
+    .nav-item.active { color: #d3c7ff; background: rgba(156,123,255,.12); }
+    .nav-icon { width: 17px; text-align: center; font-size: 15px; }
+    .nav-tag { margin-left: auto; font-size: 10px; color: #777e91; }
+    .sidebar-bottom { margin-top: auto; }
+    .connection-card { padding: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.025); border-radius: 12px; }
+    .connection-title { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 650; }
+    .connection-card p { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .sidebar-footer { padding: 14px 8px 0; color: #606679; font-size: 10px; }
+
+    .main { flex: 1; width: min(100% - 246px, 1500px); margin: 0 auto; padding: 32px clamp(22px, 4vw, 58px) 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .breadcrumb b { color: var(--text); font-weight: 550; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .live-label { display: flex; align-items: center; gap: 8px; margin-right: 8px; color: var(--muted); font-size: 11px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px;
+      background: #171a26; color: #e7e8f0; cursor: pointer; font-size: 11px; font-weight: 650;
+      transition: .18s ease;
+    }
+    .button:hover { background: #202435; border-color: rgba(255,255,255,.16); transform: translateY(-1px); }
+    .button.primary { border-color: transparent; color: #fff; background: linear-gradient(115deg, #8b6af1, #7255db); box-shadow: 0 5px 18px rgba(126,91,226,.2); }
+    .button.primary:hover { background: linear-gradient(115deg, #a087ff, #8266eb); }
+    .button.danger { color: #ff9aab; }
+
+    .eyebrow { color: #a38aff; font-size: 10px; font-weight: 750; letter-spacing: 1.6px; text-transform: uppercase; }
+    h1 { margin: 8px 0 8px; font-size: clamp(26px, 3vw, 34px); letter-spacing: -1.2px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 12px; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 27px; }
+
+    .bot-card {
+      position: relative; overflow: hidden; min-height: 193px; display: flex; align-items: center;
+      padding: 27px 30px; border: 1px solid rgba(183,160,255,.16); border-radius: 15px;
+      background: linear-gradient(110deg, rgba(91,69,150,.25), rgba(19,22,33,.93) 52%, rgba(17,44,51,.34));
+    }
+    .bot-card::before { content: ""; position: absolute; width: 280px; height: 280px; top: -150px; right: 12%; border-radius: 50%; background: rgba(156,123,255,.12); filter: blur(35px); }
+    .bot-avatar {
+      position: relative; flex: 0 0 auto; width: 73px; height: 73px; display: grid; place-items: center;
+      margin-right: 21px; border: 1px solid rgba(255,255,255,.18); border-radius: 22px;
+      background: linear-gradient(145deg, #a58bff, #5744a3); font-size: 31px;
+      box-shadow: 0 9px 28px rgba(87,68,163,.3);
+    }
+    .bot-info { position: relative; min-width: 0; }
+    .bot-name-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .bot-name { margin: 0; font-size: 21px; letter-spacing: -.5px; }
+    .badge { padding: 4px 8px; border: 1px solid rgba(99,223,163,.2); border-radius: 20px; background: rgba(99,223,163,.08); color: var(--green); font-size: 9px; font-weight: 750; letter-spacing: .5px; text-transform: uppercase; }
+    .bot-description { margin: 8px 0 12px; color: #afb3c2; font-size: 12px; }
+    .bot-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 10px; }
+    .bot-meta span { display: flex; align-items: center; gap: 6px; }
+    .hero-action { position: relative; margin-left: auto; align-self: flex-start; }
+
+    .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px rgba(99,223,163,.65); }
+    .dot.offline { background: var(--red); box-shadow: 0 0 9px rgba(255,113,136,.5); }
+    .dot.neutral { background: #8d91a1; box-shadow: none; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 18px 0 24px; }
+    .stat-card, .panel { border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(145deg, rgba(20,23,34,.97), rgba(15,18,27,.97)); }
+    .stat-card { min-height: 111px; padding: 16px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; }
+    .stat-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 7px; background: rgba(156,123,255,.1); color: #b7a3ff; font-size: 12px; }
+    .stat-value { display: flex; align-items: baseline; gap: 7px; margin-top: 11px; font-size: 23px; font-weight: 700; letter-spacing: -.7px; }
+    .stat-foot { color: #777e91; font-size: 9px; }
+    .stat-foot.good { color: var(--green); }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, .7fr); gap: 15px; }
+    .panel { padding: 19px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 17px; }
+    .panel-heading h2 { margin: 0; font-size: 13px; letter-spacing: -.15px; }
+    .panel-heading span { color: var(--muted); font-size: 10px; }
+    .commands { display: grid; }
+    .command-row { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(110px, 1fr) 64px 32px; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); font-size: 10px; }
+    .command-row.header { min-height: 29px; border-top: 0; color: #767d90; font-size: 9px; text-transform: uppercase; letter-spacing: .6px; }
+    code { color: #c8baff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+    .command-desc { color: #a3a8b8; }
+    .command-uses { color: #c8cbd5; }
+    .enabled { display: flex; align-items: center; gap: 6px; color: var(--green); font-size: 9px; }
+    .enabled .dot { width: 5px; height: 5px; flex-basis: 5px; }
+    .activity-list { display: grid; }
+    .activity { display: grid; grid-template-columns: 28px 1fr auto; align-items: start; gap: 9px; padding: 11px 0; border-top: 1px solid var(--line); }
+    .activity:first-child { border-top: 0; padding-top: 0; }
+    .activity-icon { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: rgba(97,223,208,.09); color: var(--cyan); font-size: 11px; }
+    .activity-text { color: #d4d6e0; font-size: 10px; line-height: 1.5; }
+    .activity-text small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .activity time { color: #777e91; font-size: 9px; white-space: nowrap; }
+    .notice { margin-top: 15px; padding: 11px 13px; border: 1px solid rgba(97,223,208,.12); border-radius: 9px; background: rgba(97,223,208,.035); color: #9ba6ad; font-size: 10px; line-height: 1.6; }
+    .notice strong { color: var(--cyan); font-weight: 650; }
+    .mobile-menu { display: none; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 5; display: none; place-items: center; padding: 18px; background: rgba(4,5,10,.72); backdrop-filter: blur(6px); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(100%, 440px); max-height: min(90vh, 700px); overflow: auto; padding: 23px; border: 1px solid rgba(255,255,255,.11); border-radius: 14px; background: #121520; box-shadow: 0 24px 80px rgba(0,0,0,.5); }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .modal-head p { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
+    .close-button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
+    .field { display: grid; gap: 7px; margin: 13px 0; }
+    .field label { color: #bfc2ce; font-size: 10px; font-weight: 650; }
+    .field input, .field select { width: 100%; padding: 10px 11px; border: 1px solid rgba(255,255,255,.1); border-radius: 7px; outline: none; background: #0c0f17; color: var(--text); font-size: 11px; }
+    .field input:focus, .field select:focus { border-color: rgba(156,123,255,.65); box-shadow: 0 0 0 3px rgba(156,123,255,.09); }
+    .field-hint { color: #73798b; font-size: 9px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); }
+    .toast { position: fixed; z-index: 8; right: 22px; bottom: 22px; padding: 12px 16px; border: 1px solid rgba(99,223,163,.2); border-radius: 9px; background: #151b20; color: #c6f7df; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 11px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 950px) {
+      .sidebar { width: 205px; flex-basis: 205px; }
+      .main { width: calc(100% - 205px); padding-right: 24px; padding-left: 24px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 650px) {
+      .sidebar { display: none; }
+      .main { width: 100%; padding: 20px 16px 35px; }
+      .topbar { margin-bottom: 25px; }
+      .mobile-menu { display: inline-flex; }
+      .live-label { display: none; }
+      .hero { align-items: flex-start; flex-direction: column; }
+      .hero-action { position: absolute; top: 16px; right: 14px; }
+      .bot-card { min-height: 170px; padding: 23px 17px; }
+      .bot-avatar { width: 56px; height: 56px; margin-right: 13px; border-radius: 17px; font-size: 25px; }
+      .bot-name { font-size: 17px; }
+      .badge { font-size: 8px; padding: 3px 6px; }
+      .bot-description { font-size: 10px; }
+      .bot-meta { gap: 7px 10px; font-size: 9px; }
+      .grid { gap: 9px; margin: 14px 0 18px; }
+      .stat-card { min-height: 101px; padding: 12px; }
+      .stat-value { font-size: 20px; }
+      .panel { padding: 15px 12px; }
+      .command-row { grid-template-columns: minmax(80px,.75fr) minmax(85px,1fr) 56px; gap: 6px; }
+      .command-row > :last-child { display: none; }
+    }
+    @media (max-width: 390px) {
+      .top-actions { gap: 6px; }
+      .button { padding: 8px 10px; font-size: 10px; }
+      .bot-meta span:last-child { display: none; }
+      .command-row { grid-template-columns: 76px 1fr 52px; }
+    }
+
+    /* A warmer, more personal style for Logan's roleplay bot. */
+    :root {
+      color-scheme: light;
+      --bg: #f1f0eb;
+      --panel: #fff;
+      --panel-soft: #f8f8f4;
+      --line: #e6e5de;
+      --muted: #73796f;
+      --text: #262d27;
+      --violet: #55745a;
+      --cyan: #55745a;
+      --green: #477a50;
+      --red: #b94d46;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    .sidebar {
+      background: #27352c;
+      border-right-color: #35443a;
+    }
+    .brand-mark {
+      color: #27352c;
+      background: #d7dfd2;
+      border-radius: 8px;
+      box-shadow: none;
+    }
+    .brand-name { color: #f2f1e9; font-size: 14px; letter-spacing: .35px; text-transform: uppercase; }
+    .brand-name span { display: block; margin-top: 3px; color: #aab4aa; font-size: 10px; letter-spacing: .2px; text-transform: none; }
+    .nav-label { color: #9da99d; letter-spacing: 1px; }
+    .nav { gap: 3px; }
+    .nav-item { border-radius: 6px; color: #c1c9c0; }
+    .nav-item:hover { color: #fff; background: rgba(255,255,255,.07); }
+    .nav-item.active { color: #f3f5ef; background: #3a4b3e; }
+    .nav-tag { color: #bdc5bb; }
+    .connection-card { border-color: #405044; border-radius: 7px; background: #303e34; }
+    .connection-title { color: #eef1eb; }
+    .connection-card p { color: #b4beb3; }
+    .sidebar-footer { color: #9da99d; letter-spacing: .4px; }
+    .main { max-width: 1500px; }
+    .topbar { margin-bottom: 32px; }
+    .breadcrumb { color: #7d8279; }
+    .breadcrumb b { color: #343c35; }
+    .live-label { color: #73796f; }
+    .button {
+      border-color: #dcded6;
+      border-radius: 6px;
+      background: #fff;
+      color: #384239;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: none;
+    }
+    .button:hover { background: #f7f8f4; border-color: #c9d0c7; transform: none; }
+    .button.primary, .button.primary:hover {
+      border-color: #45684b;
+      background: #45684b;
+      color: #fff;
+      box-shadow: none;
+    }
+    .button.danger { color: #a9433d; }
+    .eyebrow {
+      color: #75816f;
+      font-size: 10px;
+      letter-spacing: 1.15px;
+    }
+    h1 {
+      margin: 7px 0 7px;
+      color: #28342b;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(29px, 3vw, 37px);
+      font-weight: 500;
+      letter-spacing: -.8px;
+    }
+    .subtitle { color: #72786f; font-size: 13px; }
+    .hero { margin-bottom: 24px; }
+    .bot-card {
+      min-height: 166px;
+      padding: 24px 26px;
+      border: 1px solid #dfe3da;
+      border-left: 4px solid #56795b;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(34, 45, 35, .035);
+    }
+    .bot-card::before { display: none; }
+    .bot-avatar {
+      width: 62px;
+      height: 62px;
+      margin-right: 18px;
+      border: 1px solid #d8e1d5;
+      border-radius: 13px;
+      background: #e9efe6;
+      color: #45684b;
+      font-size: 27px;
+      box-shadow: none;
+    }
+    .bot-name { color: #28342b; font-size: 21px; }
+    .badge {
+      padding: 4px 8px;
+      border-color: #dce8dc;
+      border-radius: 4px;
+      background: #f0f6ef;
+      color: #477a50;
+      font-size: 9px;
+      letter-spacing: .25px;
+    }
+    .bot-description { margin: 7px 0 12px; color: #656d64; font-size: 12px; }
+    .bot-meta { color: #777e74; font-size: 10px; }
+    .bot-meta strong { color: #303a31 !important; }
+    .hero-action { background: #f8f9f6; }
+    .dot { box-shadow: none; }
+    .dot.offline { box-shadow: none; }
+    .grid { gap: 12px; margin: 16px 0 20px; }
+    .stat-card, .panel {
+      border: 1px solid #e1e2db;
+      border-radius: 7px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(34, 45, 35, .025);
+    }
+    .stat-card { min-height: 104px; padding: 15px; }
+    .stat-top { color: #73796f; font-size: 11px; }
+    .stat-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #eff3ec;
+      color: #55745a;
+    }
+    .stat-value { color: #2b342c; font-size: 22px; }
+    .stat-foot { color: #858a81; font-size: 10px; }
+    .stat-foot.good { color: #477a50; }
+    .content-grid { gap: 13px; }
+    .panel { padding: 17px; }
+    .panel-heading h2 { color: #303a31; font-size: 14px; }
+    .panel-heading span { color: #858a81; font-size: 10px; }
+    .command-row { border-color: #eeeee9; font-size: 11px; }
+    .command-row.header { color: #83887f; font-size: 9px; }
+    code { color: #496d50; font-size: 11px; }
+    .command-desc { color: #686f67; }
+    .command-uses { color: #3b443c; }
+    .enabled { color: #477a50; }
+    .activity { border-color: #eeeee9; }
+    .activity-icon {
+      border-radius: 6px;
+      background: #eff3ec;
+      color: #55745a;
+    }
+    .activity-text { color: #343d35; font-size: 11px; }
+    .activity-text small { color: #7d837a; font-size: 10px; }
+    .activity time { color: #858a81; font-size: 10px; }
+    .notice {
+      border-color: #e8e2d3;
+      border-radius: 6px;
+      background: #faf8f1;
+      color: #737164;
+      font-size: 10px;
+    }
+    .notice strong { color: #806b43; }
+    .modal {
+      border-color: #e1e2db;
+      border-radius: 9px;
+      background: #fff;
+      box-shadow: 0 18px 55px rgba(29, 39, 30, .18);
+    }
+    .modal-head h2 { color: #28342b; font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+    .modal-head p { color: #73796f; }
+    .close-button { border-color: #e1e2db; color: #73796f; }
+    .field label { color: #4a544b; }
+    .field input, .field select {
+      border-color: #dfe2da;
+      border-radius: 6px;
+      background: #fbfcf9;
+      color: #29332b;
+    }
+    .field input:focus, .field select:focus {
+      border-color: #729078;
+      box-shadow: 0 0 0 3px rgba(86, 121, 91, .1);
+    }
+    .field-hint { color: #81877e; }
+    .modal-actions { border-color: #e9eae4; }
+    .toast {
+      border-color: #496d50;
+      border-radius: 6px;
+      background: #344d39;
+      color: #f1f5ee;
+      box-shadow: 0 8px 24px rgba(29, 39, 30, .18);
+    }
+    @media (max-width: 650px) {
+      .bot-card { min-height: 150px; padding: 21px 14px; }
+      .bot-avatar { width: 52px; height: 52px; margin-right: 12px; }
+      .bot-name { font-size: 18px; }
+    }
+
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --text: #202b3c;
+      --muted: #647184;
+      --line: #e3e7ed;
+      --green: #23845c;
+      --red: #bd4d4d;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body { min-height: 100vh; background: var(--bg); color: var(--text); }
+    .app { display: block; min-height: 100vh; }
+    .sidebar { display: none; }
+    .status-page { width: min(100% - 40px, 860px); margin: 0 auto; padding: 28px 0 64px; }
+    .site-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      min-height: 53px; padding-bottom: 20px; border-bottom: 1px solid var(--line);
+    }
+    .site-brand { display: flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
+    .site-brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px;
+      background: #e8edf5; color: #3d5069; font-size: 14px; font-weight: 750;
+      overflow: hidden;
+    }
+    .site-brand-mark img { width: 100%; height: 100%; object-fit: cover; }
+    .site-brand-copy { display: grid; gap: 2px; }
+    .site-brand-copy strong { font-size: 14px; font-weight: 650; }
+    .site-brand-copy small { color: var(--muted); font-size: 11px; }
+    .site-actions { display: flex; align-items: center; gap: 9px; }
+    .preview-label { color: #7a6332; font-size: 11px; }
+    .button {
+      min-height: 35px; padding: 8px 12px; border: 1px solid #d5dbe4;
+      border-radius: 6px; background: #fff; color: #344154; font-size: 12px;
+      font-weight: 600; box-shadow: none;
+    }
+    .button:hover { border-color: #bac4d1; background: #f9fafb; transform: none; }
+    .button.primary, .button.primary:hover { border-color: #3e526d; background: #3e526d; color: #fff; box-shadow: none; }
+    .page-intro { margin: 37px 0 22px; }
+    .page-intro .eyebrow { color: #6b7787; font-size: 10px; letter-spacing: 1.1px; }
+    .page-intro h1 { margin: 7px 0 6px; color: #202b3c; font-family: inherit; font-size: 30px; font-weight: 650; letter-spacing: -.7px; }
+    .page-intro p { margin: 0; color: var(--muted); font-size: 13px; }
+    .overall-status {
+      display: flex; align-items: center; gap: 14px; padding: 19px 20px;
+      border: 1px solid #cfe6d9; border-radius: 8px; background: #f0f8f3;
+    }
+    .overall-status.offline { border-color: #efd4d4; background: #fcf3f3; }
+    .overall-indicator { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 50%; background: #dcefe3; }
+    .overall-status.offline .overall-indicator { background: #f5dfdf; }
+    .overall-indicator .dot { width: 11px; height: 11px; flex-basis: 11px; }
+    .overall-copy { min-width: 0; flex: 1; }
+    .overall-copy h2 { margin: 0; color: #225b3d; font-size: 17px; font-weight: 650; letter-spacing: -.2px; }
+    .overall-status.offline .overall-copy h2 { color: #8c3737; }
+    .overall-copy p { margin: 5px 0 0; color: #52695b; font-size: 12px; }
+    .overall-status.offline .overall-copy p { color: #7c5b5b; }
+    .badge {
+      padding: 5px 8px; border: 1px solid #cfe6d9; border-radius: 4px;
+      background: #f7fcf8; color: #28714d; font-size: 10px; font-weight: 650;
+      letter-spacing: 0; text-transform: none;
+    }
+    .overall-status.offline .badge { border-color: #efd4d4; background: #fff9f9; color: #9c4141; }
+    .status-section { margin-top: 29px; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .section-heading h2 { margin: 0; color: #293548; font-size: 16px; font-weight: 650; }
+    .section-heading span { color: #7b8797; font-size: 11px; }
+    .incident-action[hidden] { display: none; }
+    .incident-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 13px 0; border-top: 1px solid #edf0f3; }
+    .incident-row:first-child { border-top: 0; padding-top: 0; }
+    .incident-row strong { display: block; color: #303b4d; font-size: 12px; }
+    .incident-row p { margin: 5px 0 0; color: #697587; font-size: 11px; line-height: 1.5; }
+    .incident-row time { display: block; margin-top: 6px; color: #8a94a2; font-size: 10px; }
+    .incident-delete { align-self: start; min-height: 28px; padding: 5px 8px; color: #9c4141; }
+    .service-list, .history-card { overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+    .service-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      min-height: 67px; padding: 12px 16px; border-top: 1px solid #edf0f3;
+    }
+    .service-row:first-child { border-top: 0; }
+    .service-name { display: grid; gap: 4px; }
+    .service-name strong { color: #303b4d; font-size: 12px; font-weight: 600; }
+    .service-name small { color: #778395; font-size: 11px; }
+    .service-actions { display: flex; align-items: center; gap: 10px; }
+    .service-toggle { min-height: 28px; padding: 5px 8px; font-size: 10px; }
+    .service-toggle[hidden] { display: none; }
+    .service-state { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; color: #327a52; font-size: 11px; }
+    .service-state.offline { color: #a14343; }
+    .service-state .dot { width: 7px; height: 7px; flex-basis: 7px; }
+    .history-card { padding: 17px 16px; color: #697587; font-size: 12px; }
+    .history-card p { margin: 0; line-height: 1.6; }
+    .modal {
+      border-color: #dfe4eb; border-radius: 8px; background: #fff;
+      box-shadow: 0 18px 55px rgba(29, 42, 59, .18);
+    }
+    .modal-head h2 { color: #202b3c; font-family: inherit; font-weight: 650; }
+    .modal-head p, .field-hint { color: #697587; }
+    .field label { color: #3f4c60; }
+    .field input, .field select { border-color: #d8dee7; border-radius: 5px; background: #fff; color: #202b3c; }
+    .field input:focus, .field select:focus { border-color: #6d819b; box-shadow: 0 0 0 3px rgba(74, 101, 135, .1); }
+    .modal-actions { border-color: #e5e9ef; }
+    .toast { border-color: #38536d; border-radius: 6px; background: #344d65; color: #fff; }
+    #toggleStatus[hidden], #editButton[hidden] { display: none; }
+    @media (max-width: 600px) {
+      .status-page { width: min(100% - 28px, 860px); padding-top: 16px; }
+      .site-header { align-items: flex-start; }
+      .site-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+      .preview-label { width: 100%; text-align: right; }
+      .site-actions .button { padding: 7px 9px; font-size: 11px; }
+      .page-intro { margin-top: 29px; }
+      .page-intro h1 { font-size: 26px; }
+      .overall-status { align-items: flex-start; padding: 16px 13px; }
+      .overall-copy h2 { font-size: 15px; }
+      .overall-copy p { font-size: 11px; line-height: 1.5; }
+      .badge { align-self: flex-start; }
+      .service-row { min-height: 64px; padding: 11px 12px; }
+      .service-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
+      .service-name small { max-width: 230px; line-height: 1.4; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="status-page">
+      <header class="site-header">
+        <div class="site-brand">
+          <div class="site-brand-mark"><img id="botAvatar" src="public/Loganrp.png" alt="Logan bot logo"></div>
+          <div class="site-brand-copy"><strong id="botName">Logan</strong><small>Roleplay bot status</small></div>
+        </div>
+        <div class="site-actions">
+          <span class="preview-label" id="staffLabel">Staff access required</span>
+          <button class="button" id="staffLogin" type="button">Sign in with Discord</button>
+          <button class="button" id="toggleStatus" type="button" hidden><span>Set offline</span></button>
+          <button class="button primary" id="editButton" type="button" hidden>Edit details</button>
+        </div>
+      </header>
+
+      <section class="page-intro">
+        <h1>Logan Roleplay Official Status</h1>
+        <p id="botDescription">Here to help keep the roleplay moving.</p>
+      </section>
+
+      <section class="overall-status" id="overallStatus" aria-live="polite">
+        <div class="overall-indicator"><span class="dot" id="statusDot"></span></div>
+        <div class="overall-copy">
+          <h2 id="statusText">All systems operational</h2>
+          <p id="statusDescription">All bot services are marked operational.</p>
+        </div>
+        <span class="badge" id="statusBadge">Operational</span>
+      </section>
+
+      <section class="status-section" aria-labelledby="servicesTitle">
+        <div class="section-heading"><h2 id="servicesTitle">Services</h2><span>4 components</span></div>
+        <div class="service-list">
+          <div class="service-row" data-service-row="bot">
+            <div class="service-name"><strong>Bot process</strong><small>Main bot availability</small></div>
+            <div class="service-actions">
+              <span class="service-state"><i class="dot"></i><span class="service-state-label">Operational</span></span>
+              <button class="button service-toggle" data-service="bot" type="button" hidden>Set unavailable</button>
+            </div>
+          </div>
+          <div class="service-row" data-service-row="discord">
+            <div class="service-name"><strong>Discord connection</strong><small>Connection to Discord</small></div>
+            <div class="service-actions">
+              <span class="service-state"><i class="dot"></i><span class="service-state-label">Operational</span></span>
+              <button class="button service-toggle" data-service="discord" type="button" hidden>Set unavailable</button>
+            </div>
+          </div>
+          <div class="service-row" data-service-row="commands">
+            <div class="service-name"><strong>Commands</strong><small>Bot commands and responses</small></div>
+            <div class="service-actions">
+              <span class="service-state"><i class="dot"></i><span class="service-state-label">Operational</span></span>
+              <button class="button service-toggle" data-service="commands" type="button" hidden>Set unavailable</button>
+            </div>
+          </div>
+          <div class="service-row" data-service-row="roleplay">
+            <div class="service-name"><strong>Roleplay features</strong><small>Character profiles and scenes · prefix <b id="prefixValue">!</b></small></div>
+            <div class="service-actions">
+              <span class="service-state"><i class="dot"></i><span class="service-state-label">Operational</span></span>
+              <button class="button service-toggle" data-service="roleplay" type="button" hidden>Set unavailable</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="status-section" aria-labelledby="incidentsTitle">
+        <div class="section-heading">
+          <h2 id="incidentsTitle">Recent incidents</h2>
+          <button class="button incident-action" id="incidentButton" type="button" hidden>Log incident</button>
+        </div>
+        <div class="history-card" id="incidentHistory"><p>No incidents have been reported.</p></div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="incidentModal" role="dialog" aria-modal="true" aria-labelledby="incidentModalTitle">
+    <form class="modal" id="incidentForm">
+      <div class="modal-head">
+        <div><h2 id="incidentModalTitle">Log an incident</h2><p>Add a report to the public incident history.</p></div>
+        <button class="close-button" id="closeIncidentModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="field"><label for="incidentTitleInput">Title</label><input id="incidentTitleInput" name="title" maxlength="100" required></div>
+      <div class="field"><label for="incidentDetailsInput">Details</label><input id="incidentDetailsInput" name="details" maxlength="500" placeholder="Optional details"></div>
+      <div class="modal-actions"><button class="button" id="cancelIncident" type="button">Cancel</button><button class="button primary" type="submit">Log incident</button></div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal" id="editForm">
+      <div class="modal-head">
+        <div><h2 id="modalTitle">Edit bot details</h2><p>Update how your bot appears on this status page.</p></div>
+        <button class="close-button" id="closeModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="field"><label for="nameInput">Bot name</label><input id="nameInput" name="name" maxlength="32" required></div>
+      <div class="field"><label for="descriptionInput">Description / activity</label><input id="descriptionInput" name="description" maxlength="90" required></div>
+      <div class="field"><label for="prefixInput">Command prefix</label><input id="prefixInput" name="prefix" maxlength="4" required><span class="field-hint">The prefix shown in your command overview.</span></div>
+      <div class="field"><label for="statusInput">Preview status</label><select id="statusInput" name="online"><option value="true">Operational</option><option value="false">Offline</option></select><span class="field-hint">This changes the preview only; it doesn't affect your Discord bot.</span></div>
+      <div class="modal-actions"><button class="button" id="cancelEdit" type="button">Cancel</button><button class="button primary" type="submit">Save changes</button></div>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite">Changes saved in this browser.</div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const serviceIds = ["bot", "discord", "commands", "roleplay"];
+      let state = null;
+      let staffSession = { signedIn: false, isStaff: false, user: null };
+      let incidents = [];
+
+      function render() {
+        if (!state) return;
+        const services = state.services
+          || Object.fromEntries(serviceIds.map((id) => [id, state.online]));
+        const operationalCount = serviceIds.filter((id) => services[id]).length;
+        const allOperational = operationalCount === serviceIds.length;
+        const allUnavailable = operationalCount === 0;
+        $("botName").textContent = state.name;
+        $("botDescription").textContent = state.description;
+        $("prefixValue").textContent = state.prefix;
+        $("botAvatar").src = state.avatar || "public/Loganrp.png";
+        $("botAvatar").alt = `${state.name} bot logo`;
+        $("statusBadge").textContent = allOperational ? "Operational" : allUnavailable ? "Offline" : "Degraded";
+        $("statusDot").className = allOperational ? "dot" : "dot offline";
+        $("statusText").textContent = allOperational
+          ? "All systems operational"
+          : allUnavailable
+            ? "Bot is offline"
+            : "Some services unavailable";
+        $("statusDescription").textContent = allOperational
+          ? "All services are operational."
+          : `${serviceIds.length - operationalCount} of ${serviceIds.length} services are unavailable.`;
+        $("overallStatus").classList.toggle("offline", !allOperational);
+        document.querySelectorAll("[data-service-row]").forEach((row) => {
+          const id = row.dataset.serviceRow;
+          const operational = services[id];
+          const service = row.querySelector(".service-state");
+          service.classList.toggle("offline", !operational);
+          service.querySelector(".dot").classList.toggle("offline", !operational);
+          service.querySelector(".service-state-label").textContent = operational ? "Operational" : "Unavailable";
+          const toggle = row.querySelector(".service-toggle");
+          toggle.textContent = operational ? "Set unavailable" : "Mark operational";
+        });
+        $("toggleStatus").querySelector("span").textContent = allOperational ? "Set all offline" : "Set all online";
+      }
+
+      function renderIncidents() {
+        if (!incidents.length) {
+          $("incidentHistory").innerHTML = "<p>No incidents have been reported.</p>";
+          return;
+        }
+        $("incidentHistory").replaceChildren();
+        incidents.forEach((incident) => {
+          const row = document.createElement("div");
+          row.className = "incident-row";
+          const copy = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = incident.title;
+          copy.appendChild(title);
+          if (incident.details) {
+            const details = document.createElement("p");
+            details.textContent = incident.details;
+            copy.appendChild(details);
+          }
+          const time = document.createElement("time");
+          time.dateTime = incident.createdAt;
+          time.textContent = new Date(incident.createdAt).toLocaleString();
+          copy.appendChild(time);
+          row.appendChild(copy);
+          if (staffSession.isStaff) {
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "button incident-delete";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => deleteIncident(incident.id));
+            row.appendChild(remove);
+          }
+          $("incidentHistory").appendChild(row);
+        });
+      }
+
+      function updateStaffControls() {
+        $("toggleStatus").hidden = !staffSession.isStaff;
+        $("editButton").hidden = !staffSession.isStaff;
+        $("incidentButton").hidden = !staffSession.isStaff;
+        document.querySelectorAll(".service-toggle").forEach((button) => {
+          button.hidden = !staffSession.isStaff;
+        });
+        $("staffLogin").textContent = staffSession.signedIn ? "Sign out" : "Sign in with Discord";
+        $("staffLabel").textContent = staffSession.isStaff
+          ? `Signed in as ${staffSession.user.globalName}`
+          : staffSession.signedIn
+            ? "Not authorized: this account does not have the configured staff role in the configured Discord server."
+            : "Staff access required";
+      }
+
+      async function save(nextState) {
+        try {
+          const response = await fetch("/api/status", {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(nextState)
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Could not save status.");
+          state = result;
+          render();
+          return true;
+        } catch (error) {
+          console.error("Could not save status:", error);
+          showToast(error.message || "Could not save status.");
+          return false;
+        }
+      }
+
+      async function deleteIncident(id) {
+        try {
+          const response = await fetch(`/api/incidents/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+            credentials: "same-origin"
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Could not remove incident.");
+          incidents = result.incidents;
+          renderIncidents();
+          showToast("Incident removed.");
+        } catch (error) {
+          showToast(error.message || "Could not remove incident.");
+        }
+      }
+
+      function openEditModal() {
+        if (!staffSession.isStaff || !state) return;
+        $("nameInput").value = state.name;
+        $("descriptionInput").value = state.description;
+        $("prefixInput").value = state.prefix;
+        $("statusInput").value = String(state.online);
+        $("editModal").classList.add("open");
+        $("nameInput").focus();
+      }
+      function closeModal() { $("editModal").classList.remove("open"); }
+      function openIncidentModal() {
+        if (!staffSession.isStaff) return;
+        $("incidentTitleInput").value = "";
+        $("incidentDetailsInput").value = "";
+        $("incidentModal").classList.add("open");
+        $("incidentTitleInput").focus();
+      }
+      function closeIncidentModal() { $("incidentModal").classList.remove("open"); }
+      let toastTimer;
+      function showToast(message) {
+        $("toast").textContent = message;
+        $("toast").classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+      }
+
+      async function initialize() {
+        try {
+          const [statusResponse, sessionResponse, incidentsResponse] = await Promise.all([
+            fetch("/api/status", { credentials: "same-origin" }),
+            fetch("/api/session", { credentials: "same-origin" }),
+            fetch("/api/incidents", { credentials: "same-origin" })
+          ]);
+          if (!statusResponse.ok || !sessionResponse.ok || !incidentsResponse.ok) {
+            throw new Error("Status server returned an error.");
+          }
+          state = await statusResponse.json();
+          staffSession = await sessionResponse.json();
+          incidents = (await incidentsResponse.json()).incidents;
+          render();
+          renderIncidents();
+          updateStaffControls();
+          const authResult = new URLSearchParams(location.search).get("auth");
+          if (authResult) {
+            history.replaceState(null, "", "/");
+            if (authResult === "error") {
+              showToast("Discord sign-in failed during callback. Check the server terminal for details and verify the registered Redirects URI.");
+            }
+            if (authResult === "provider-error") {
+              showToast("Discord rejected sign-in. Check the server terminal and confirm the registered Redirects URI exactly matches its printed callback URL.");
+            }
+            if (authResult === "state-error") {
+              showToast("Sign-in state cookie was missing. Use the same browser and the configured site address throughout sign-in.");
+            }
+            if (authResult === "cancelled") showToast("Discord sign-in was cancelled.");
+            if (authResult === "denied") showToast("Signed in, but this Discord account does not have the configured staff role.");
+          }
+        } catch (error) {
+          console.error("Could not load status page:", error);
+          $("staffLabel").textContent = "Status server unavailable";
+          showToast("Could not connect to the status server.");
+        }
+      }
+
+      $("staffLogin").addEventListener("click", async () => {
+        if (!staffSession.signedIn) {
+          location.assign("/auth/discord");
+          return;
+        }
+        try {
+          const response = await fetch("/auth/logout", {
+            method: "POST",
+            credentials: "same-origin"
+          });
+          if (!response.ok) throw new Error("Could not sign out.");
+          staffSession = { signedIn: false, isStaff: false, user: null };
+          updateStaffControls();
+          renderIncidents();
+          closeModal();
+          closeIncidentModal();
+          showToast("Signed out.");
+        } catch (error) {
+          console.error("Could not sign out:", error);
+          showToast(error.message);
+        }
+      });
+      $("editButton").addEventListener("click", openEditModal);
+      $("incidentButton").addEventListener("click", openIncidentModal);
+      $("closeIncidentModal").addEventListener("click", closeIncidentModal);
+      $("cancelIncident").addEventListener("click", closeIncidentModal);
+      $("incidentModal").addEventListener("click", (event) => {
+        if (event.target === $("incidentModal")) closeIncidentModal();
+      });
+      $("incidentForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!staffSession.isStaff) {
+          closeIncidentModal();
+          return;
+        }
+        const data = new FormData(event.currentTarget);
+        try {
+          const response = await fetch("/api/incidents", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: data.get("title").trim(),
+              details: data.get("details").trim()
+            })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Could not log incident.");
+          incidents = result.incidents;
+          renderIncidents();
+          closeIncidentModal();
+          showToast("Incident logged.");
+        } catch (error) {
+          showToast(error.message || "Could not log incident.");
+        }
+      });
+      $("closeModal").addEventListener("click", closeModal);
+      $("cancelEdit").addEventListener("click", closeModal);
+      $("editModal").addEventListener("click", (event) => {
+        if (event.target === $("editModal")) closeModal();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeModal();
+          closeIncidentModal();
+        }
+      });
+      $("editForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!staffSession.isStaff || !state) {
+          closeModal();
+          return;
+        }
+        const data = new FormData(event.currentTarget);
+        const selectedOnline = data.get("online") === "true";
+        const nextState = {
+          ...state,
+          name: data.get("name").trim(),
+          description: data.get("description").trim(),
+          prefix: data.get("prefix").trim(),
+          services: selectedOnline === state.online
+            ? state.services
+            : Object.fromEntries(serviceIds.map((id) => [id, selectedOnline]))
+        };
+        if (await save(nextState)) {
+          closeModal();
+          showToast("Status details saved.");
+        }
+      });
+      $("toggleStatus").addEventListener("click", async () => {
+        if (!staffSession.isStaff || !state) return;
+        const online = !state.online;
+        const nextState = {
+          ...state,
+          services: Object.fromEntries(serviceIds.map((id) => [id, online]))
+        };
+        if (await save(nextState)) {
+          showToast("Status updated.");
+        }
+      });
+      document.querySelectorAll(".service-toggle").forEach((button) => {
+        button.addEventListener("click", async () => {
+          if (!staffSession.isStaff || !state) return;
+          const services = { ...state.services, [button.dataset.service]: !state.services[button.dataset.service] };
+          if (await save({ ...state, services })) {
+            showToast("Service status updated.");
+          }
+        });
+      });
+
+      initialize();
+    })();
+  </script>
+</body>
+</html>
